@@ -1,7 +1,7 @@
 /// Static app metadata shown in Settings › About.
 abstract final class AppInfo {
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const version = '2.0.0';
+  static const version = '2.0.1';
 
   static const privacyPolicyUrl = 'https://hellosalvia.com/geotag/privacy';
 }

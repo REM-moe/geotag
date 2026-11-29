@@ -19,11 +19,16 @@ on:
       status:
         description: 'Release status'
         required: true
-        default: 'draft'
+        default: 'completed'
         type: choice
         options:
-          - draft
           - completed
+          - draft
+      release_notes:
+        description: 'What is new / release notes (<= 500 chars)'
+        required: false
+        default: 'Bug fixes and stability improvements: fixed black screen on startup and single-pin map view.'
+        type: string
 
 jobs:
   build-and-upload:
@@ -83,6 +88,53 @@ jobs:
           service_account: play-submit@salvia-prod.iam.gserviceaccount.com
           create_credentials_file: true
 
+      - name: Prepare localized Play Store release notes
+        env:
+          CREDS: ${{ steps.gcp-auth.outputs.credentials_file_path }}
+          INPUT_NOTES: ${{ inputs.release_notes }}
+        run: |
+          python3 -m pip install -q google-auth requests
+          python3 - <<'PY'
+          import os, pathlib, requests, google.auth, google.auth.transport.requests
+
+          out = pathlib.Path("distribution/whatsnew")
+          default_file = out / "whatsnew-en-US"
+          note = (os.environ.get("INPUT_NOTES") or "").strip()
+          if not note and default_file.exists():
+              note = default_file.read_text(encoding="utf-8").strip()
+          if not note:
+              note = "Bug fixes and stability improvements."
+          note = note[:495]
+
+          langs = []
+          try:
+              creds, _ = google.auth.load_credentials_from_file(
+                  os.environ["CREDS"],
+                  scopes=["https://www.googleapis.com/auth/androidpublisher"],
+              )
+              creds.refresh(google.auth.transport.requests.Request())
+              headers = {"Authorization": f"Bearer {creds.token}"}
+              base = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.melamphic.geotag/edits"
+              r = requests.post(base, headers=headers, json={}, timeout=15)
+              if r.ok:
+                  eid = r.json()["id"]
+                  lr = requests.get(f"{base}/{eid}/listings", headers=headers, timeout=15)
+                  if lr.ok:
+                      langs = [item["language"] for item in lr.json().get("listings", [])]
+                  requests.delete(f"{base}/{eid}", headers=headers, timeout=15)
+          except Exception as exc:
+              print("Listing language lookup fallback:", exc)
+
+          if not langs:
+              langs = ["en-US"]
+          out.mkdir(parents=True, exist_ok=True)
+          for existing in out.glob("whatsnew-*"):
+              existing.unlink()
+          for lang in langs:
+              (out / f"whatsnew-{lang}").write_text(note + "\n", encoding="utf-8")
+          print("Wrote Play Store release notes for locales:", langs)
+          PY
+
       - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1
         with:
@@ -90,4 +142,5 @@ jobs:
           packageName: com.melamphic.geotag
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           track: ${{ inputs.track || 'production' }}
-          status: ${{ inputs.status || 'draft' }}
+          status: ${{ inputs.status || 'completed' }}
+          whatsNewDirectory: distribution/whatsnew
