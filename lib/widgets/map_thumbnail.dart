@@ -121,7 +121,7 @@ class _MapThumbnailState extends State<MapThumbnail> {
                       children: [
                         TileLayer(
                           urlTemplate: _esriUrl,
-                          userAgentPackageName: 'com.aby.geotag',
+                          userAgentPackageName: 'com.melamphic.geotag',
                           tileProvider: NetworkTileProvider(),
                           // Re-use already-loaded tiles between rebuilds.
                           retinaMode: false,

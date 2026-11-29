@@ -24,9 +24,17 @@ class CaptureRepository {
   Future<void> _writeQueue = Future.value();
 
   static Future<CaptureRepository> open() async {
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory('${docs.path}/captures');
-    if (!await dir.exists()) await dir.create(recursive: true);
+    Directory dir;
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      dir = Directory('${docs.path}/captures');
+      if (!await dir.exists()) await dir.create(recursive: true);
+    } catch (_) {
+      dir = Directory('${Directory.systemTemp.path}/geotag_captures');
+      try {
+        if (!await dir.exists()) await dir.create(recursive: true);
+      } catch (_) {}
+    }
     final repo = CaptureRepository._(dir);
     await repo._load();
     return repo;

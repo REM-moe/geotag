@@ -81,6 +81,15 @@ class _MapBodyState extends State<_MapBody> {
 
   List<LatLng> get _points => [for (final c in widget.pins) LatLng(c.latitude!, c.longitude!)];
 
+  bool get _singleSpot {
+    final pts = _points;
+    if (pts.length <= 1) return true;
+    final first = pts.first;
+    return pts.every(
+      (p) => (p.latitude - first.latitude).abs() < 1e-6 && (p.longitude - first.longitude).abs() < 1e-6,
+    );
+  }
+
   Capture? get _selected {
     for (final c in widget.pins) {
       if (c.id == _selectedId) return c;
@@ -105,6 +114,11 @@ class _MapBodyState extends State<_MapBody> {
   }
 
   void _fitAll() {
+    if (_points.isEmpty) return;
+    if (_singleSpot) {
+      _map.move(_points.first, 15);
+      return;
+    }
     _map.fitCamera(CameraFit.coordinates(coordinates: _points, padding: _fitPadding, maxZoom: 15));
   }
 
@@ -139,7 +153,11 @@ class _MapBodyState extends State<_MapBody> {
                     mapController: _map,
                     options: MapOptions(
                       backgroundColor: g.surface2,
-                      initialCameraFit: CameraFit.coordinates(coordinates: _points, padding: _fitPadding, maxZoom: 15),
+                      initialCenter: _points.first,
+                      initialZoom: 15,
+                      initialCameraFit: _singleSpot
+                          ? null
+                          : CameraFit.coordinates(coordinates: _points, padding: _fitPadding, maxZoom: 15),
                       minZoom: 2,
                       maxZoom: 18,
                       interactionOptions: const InteractionOptions(
