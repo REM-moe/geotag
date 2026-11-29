@@ -32,9 +32,9 @@ android {
         applicationId = "com.melamphic.geotag"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // 24: required by ffmpeg_kit. 35: current Play Console target requirement.
+        // 24: required by ffmpeg_kit. 36: current Play Console target requirement (Android 16).
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
